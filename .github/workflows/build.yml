@@ -1,0 +1,82 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Test
+        run: dotnet run --project tests/VRCRouter.Tests -c Release
+
+      - name: Set version from tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: echo "Version=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+
+      - name: Publish (standalone exe)
+        run: dotnet publish src/VRCRouter.Desktop -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o out/standalone
+
+      - name: Publish (needs .NET Desktop Runtime)
+        run: dotnet publish src/VRCRouter.Desktop -c Release -r win-x64 --self-contained false -p:DebugType=none -o out/small
+
+      - name: Check that the window opens
+        shell: pwsh
+        run: |
+          $data = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP smoke)
+          $p = Start-Process out/standalone/VRCRouter.exe -PassThru -RedirectStandardError smoke.log `
+            -ArgumentList "--smoke-test --data `"$data`""
+          $null = $p.Handle
+          if (-not $p.WaitForExit(90000)) { $p.Kill(); Get-Content smoke.log; throw "The app did not finish starting." }
+          Get-Content smoke.log
+          if ($p.ExitCode -ne 0) { throw "The app failed to start (exit code $($p.ExitCode))." }
+
+      - name: Include the license
+        run: |
+          Copy-Item LICENSE, NOTICE.txt out/standalone
+          Copy-Item LICENSE, NOTICE.txt out/small
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: VRCRouter
+          path: out/standalone
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: VRCRouter-small
+          path: out/small
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd dist/VRCRouter && zip -r ../../VRCRouter-${GITHUB_REF_NAME}.zip .)
+          (cd dist/VRCRouter-small && zip -r ../../VRCRouter-${GITHUB_REF_NAME}-small.zip .)
+          gh release create "$GITHUB_REF_NAME" VRCRouter-*.zip --repo "$GITHUB_REPOSITORY" --generate-notes

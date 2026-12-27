@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Valve's own C# binding, compiled unchanged. -->
+  <PropertyGroup>
+    <Nullable>disable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <WarningLevel>0</WarningLevel>
+    <NoWarn>$(NoWarn);CS0169;CS0649;CS1591;CA1416</NoWarn>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\third_party\openvr\openvr_api.cs" />
+  </ItemGroup>
+</Project>

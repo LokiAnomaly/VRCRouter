@@ -1,0 +1,9 @@
+bin/
+obj/
+publish/
+out/
+.vs/
+*.user
+# personal settings
+/vrcrouter.json
+/routes/

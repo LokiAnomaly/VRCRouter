@@ -1,0 +1,12 @@
+<Project>
+  <PropertyGroup>
+    <!-- One place to change the target. net11.0 also works with the .NET 11 SDK. -->
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <Version>1.0.0</Version>
+    <Authors>Loki Δ∇∆ (LokiAnomaly)</Authors>
+    <Copyright>Copyright © 2026 Loki Δ∇∆ (LokiAnomaly)</Copyright>
+    <Product>VRCRouter</Product>
+  </PropertyGroup>
+</Project>
