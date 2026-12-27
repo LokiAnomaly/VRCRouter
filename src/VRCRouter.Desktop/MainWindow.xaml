@@ -147,6 +147,12 @@
             <Button HorizontalAlignment="Left" MinWidth="120" Margin="0,0,0,16" Style="{DynamicResource AccentButtonStyle}" Click="OnSaveSettings" Content="Save"/>
             <Border Style="{StaticResource Card}">
               <StackPanel>
+                <CheckBox x:Name="WithWindows" Content="Start with Windows and wait for VRChat" Click="OnWithWindows"/>
+                <TextBlock x:Name="WithWindowsNote" Style="{StaticResource Note}" Margin="0,4,0,0"/>
+              </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
                 <TextBlock Style="{StaticResource Heading}" Text="SteamVR"/>
                 <TextBlock x:Name="SteamNote" Style="{StaticResource Note}" Margin="0,0,0,8"/>
                 <WrapPanel>
@@ -181,6 +187,14 @@
                 <TextBlock Style="{StaticResource Heading}" Text="Based on VRCRouter by ValueFactory"/>
                 <TextBlock Style="{StaticResource Note}" Margin="0,0,0,8" Text="MIT license. Uses Valve's OpenVR (BSD 3-Clause)."/>
                 <Button HorizontalAlignment="Left" Click="OnOpenOriginal" Content="github.com/valuef/VRCRouter"/>
+              </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <TextBlock Style="{StaticResource Heading}" Text="Project"/>
+                <TextBlock Style="{StaticResource Note}" Margin="0,0,0,8" Text="Source code, releases and issue tracker"/>
+                <Button HorizontalAlignment="Left" Style="{DynamicResource AccentButtonStyle}" Click="OnOpenProject"
+                        Content="github.com/LokiAnomaly/VRCRouter"/>
               </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}">

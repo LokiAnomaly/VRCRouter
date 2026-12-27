@@ -14,11 +14,15 @@ public partial class App : System.Windows.Application
     /// <summary>True if SteamVR started the router.</summary>
     public static bool FromSteamVR { get; private set; }
 
+    /// <summary>True if the watcher started the router because VRChat appeared.</summary>
+    public static bool FromWatcher { get; private set; }
+
     protected override void OnStartup(StartupEventArgs e)
     {
         FreeConsole();
         SmokeTest = e.Args.Contains("--smoke-test");
         FromSteamVR = e.Args.Contains("--steamvr");
+        FromWatcher = e.Args.Contains("--watcher");
         DispatcherUnhandledException += (_, args) =>
         {
             if (SmokeTest)
@@ -33,7 +37,7 @@ public partial class App : System.Windows.Application
         _single = new Mutex(true, @"Local\LokiAnomaly.VRCRouter", out var first);
         if (!first && !SmokeTest)
         {
-            if (!FromSteamVR)
+            if (!FromSteamVR && !FromWatcher)
                 MessageBox.Show("VRCRouter is already running. Look for its icon in the notification area.", "VRCRouter",
                     MessageBoxButton.OK, MessageBoxImage.Information);
             Environment.Exit(0);

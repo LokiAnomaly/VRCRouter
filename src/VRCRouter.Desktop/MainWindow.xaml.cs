@@ -22,6 +22,7 @@ public partial class MainWindow : Window
     private Action? _confirmed;
     private WindowState _restoreState = WindowState.Normal;
     private int _ticks;
+    private ExitWithVRChat? _exitWithVRChat;
     private string _dataFolder = AppContext.BaseDirectory;
 
     public MainWindow()
@@ -36,6 +37,12 @@ public partial class MainWindow : Window
         StateChanged += OnStateChanged;
         Closing += OnClosing;
         Closed += OnClosed;
+        if (App.FromWatcher)
+        {
+            // Go straight to the tray, without a window flashing up over VRChat.
+            WindowState = WindowState.Minimized;
+            ShowInTaskbar = false;
+        }
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
@@ -69,6 +76,13 @@ public partial class MainWindow : Window
         _timer.Tick += (_, _) => Tick();
         _timer.Start();
         if (App.FromSteamVR && _router.Config.MinimizeToTray) WindowState = WindowState.Minimized;
+        if (App.FromWatcher)
+        {
+            if (_tray.Show()) Hide(); // without a tray icon, stay in the taskbar
+            ShowInTaskbar = true;
+            _exitWithVRChat = new ExitWithVRChat(DateTimeOffset.UtcNow);
+        }
+        if (!App.SmokeTest) Startup(WindowsStartup.FollowMovedProgram);
 
         if (App.SmokeTest) { RunSmokeTest(); return; }
         var start = _router.StartAsync();
@@ -114,6 +128,8 @@ public partial class MainWindow : Window
         var quit = false;
         Steam(() => quit = _steam.QuitRequested());
         if (quit) { Close(); return; }
+        if (_exitWithVRChat != null && _ticks % 4 == 0
+            && _exitWithVRChat.ShouldExit(RouterController.VRChatIsRunning(), DateTimeOffset.UtcNow)) { Close(); return; }
         Refresh();
     }
 
@@ -389,6 +405,33 @@ public partial class MainWindow : Window
             "Yes", () => SetSteam(true));
     }
 
+    // ---- Windows startup ----
+
+    private void Startup(Action action)
+    {
+        try { action(); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Security.SecurityException
+                                      or Win32Exception)
+        {
+            ShowError("Windows startup: " + e.Message);
+        }
+    }
+
+    private void ShowStartupState() => Startup(() =>
+    {
+        WithWindows.IsChecked = WindowsStartup.Enabled;
+        WithWindows.IsEnabled = WindowsStartup.Available || WindowsStartup.Enabled;
+        WithWindowsNote.Text = WindowsStartup.Available
+            ? "A small tray program waits for VRChat, then starts VRCRouter. It closes again when VRChat does."
+            : "VRCRouterWatcher.exe is not next to VRCRouter.exe, so this is not available.";
+    });
+
+    private void OnWithWindows(object sender, RoutedEventArgs e)
+    {
+        Startup(() => WindowsStartup.Set(WithWindows.IsChecked == true));
+        ShowStartupState();
+    }
+
     // ---- tray ----
 
     private void OnStateChanged(object? sender, EventArgs e)
@@ -462,11 +505,18 @@ public partial class MainWindow : Window
             pages[i].Visibility = i == Nav.SelectedIndex ? Visibility.Visible : Visibility.Collapsed;
         Scroller?.ScrollToTop();
         if (Nav.SelectedIndex == 1 && _router != null) FillList(_editing);
-        if (Nav.SelectedIndex == 2 && !App.SmokeTest) ShowSteamState();
+        if (Nav.SelectedIndex == 2)
+        {
+            ShowStartupState();
+            if (!App.SmokeTest) ShowSteamState();
+        }
     }
 
     private void OnOpenOriginal(object sender, RoutedEventArgs e) =>
         Process.Start(new ProcessStartInfo("https://github.com/valuef/VRCRouter") { UseShellExecute = true });
+
+    private void OnOpenProject(object sender, RoutedEventArgs e) =>
+        Process.Start(new ProcessStartInfo("https://github.com/LokiAnomaly/VRCRouter") { UseShellExecute = true });
 
     private void OnOpenData(object sender, RoutedEventArgs e) =>
         Process.Start(new ProcessStartInfo(_dataFolder) { UseShellExecute = true });

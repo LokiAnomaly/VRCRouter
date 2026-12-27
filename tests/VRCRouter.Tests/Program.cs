@@ -128,5 +128,16 @@ await Test("Waits for VRChat, and can be told not to", async () =>
     c.Shutdown();
 });
 
+await Test("Started by the watcher: exits after VRChat is gone for a while", () =>
+{
+    var start = DateTimeOffset.UnixEpoch;
+    var exit = new ExitWithVRChat(start);
+    True(!exit.ShouldExit(true, start.AddMinutes(5)), "running");
+    True(!exit.ShouldExit(false, start.AddMinutes(5).AddSeconds(14)), "short gap");
+    True(!exit.ShouldExit(true, start.AddMinutes(5).AddSeconds(14)), "came back");
+    True(exit.ShouldExit(false, start.AddMinutes(5).AddSeconds(30)), "gone");
+    return Task.CompletedTask;
+});
+
 Console.WriteLine($"\n{passed} passed, {failed} failed");
 return failed == 0 ? 0 : 1;

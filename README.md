@@ -5,6 +5,8 @@
 An OSC router for VRChat PCVR with a Windows 11 style interface. It receives VRChat's OSC data once and forwards
 it to several apps, and can start and close those apps for you.
 
+Project page: <https://github.com/LokiAnomaly/VRCRouter>
+
 A rebuild of [VRCRouter by ValueFactory](https://github.com/valuef/VRCRouter): the router, the configuration
 program and the native helper are now one app.
 
@@ -20,9 +22,19 @@ program and the native helper are now one app.
   Minimizing keeps it running in the notification area.
 - **Settings > SteamVR** starts the router with SteamVR; it then also closes when SteamVR does.
 
+## Start with Windows
+
+Turn on **Settings > Start with Windows and wait for VRChat**. When you sign in, only `VRCRouterWatcher.exe` starts:
+a small native tray program that uses very little memory. When VRChat appears it starts VRCRouter in the tray,
+which starts your apps and routing. About 15 seconds after VRChat closes, the router closes those apps and
+exits, and only the watcher remains.
+
+The router reads the settings "Wait for VRChat" and "Start with SteamVR" as before; neither is needed for this.
+
 ## Build
 
-Needs Windows and the .NET 10 or 11 SDK. Run `build.cmd` for a standalone `publish\VRCRouter.exe`,
+Needs Windows and the .NET 10 or 11 SDK. The watcher also needs the Visual Studio "Desktop development with C++"
+tools or MinGW-w64; without them everything else is still built, and Start with Windows is unavailable. Run `build.cmd` for a standalone `publish\VRCRouter.exe`,
 or `build.cmd small` for one that needs the .NET Desktop Runtime. GitHub Actions builds every push to `main`;
 pushing a tag such as `v1.0.0` creates a release.
 

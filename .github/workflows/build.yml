@@ -34,6 +34,13 @@ jobs:
       - name: Publish (needs .NET Desktop Runtime)
         run: dotnet publish src/VRCRouter.Desktop -c Release -r win-x64 --self-contained false -p:DebugType=none -o out/small
 
+      - name: Build the watcher
+        shell: cmd
+        run: |
+          call src\VRCRouter.Watcher\build-watcher.cmd out\standalone
+          if errorlevel 1 exit /b 1
+          copy /y out\standalone\VRCRouterWatcher.exe out\small\
+
       - name: Check that the window opens
         shell: pwsh
         run: |
@@ -44,6 +51,34 @@ jobs:
           if (-not $p.WaitForExit(90000)) { $p.Kill(); Get-Content smoke.log; throw "The app did not finish starting." }
           Get-Content smoke.log
           if ($p.ExitCode -ne 0) { throw "The app failed to start (exit code $($p.ExitCode))." }
+
+      - name: Check that the watcher opens and closes the router with VRChat
+        shell: pwsh
+        run: |
+          $dir = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP watch)
+          Copy-Item out/standalone/VRCRouter.exe, out/standalone/VRCRouterWatcher.exe $dir
+          Copy-Item $env:ComSpec "$dir\VRChat.exe"
+
+          function Wait-Until($what, $seconds, $condition) {
+            foreach ($i in 1..($seconds * 2)) { if (& $condition) { Write-Host "OK: $what"; return }; Start-Sleep -Milliseconds 500 }
+            throw "Failed: $what"
+          }
+
+          $watcher = Start-Process "$dir\VRCRouterWatcher.exe" -PassThru
+          try {
+            Start-Sleep 5
+            if ($watcher.HasExited) { throw "The watcher exited." }
+            if (Get-Process VRCRouter -ErrorAction SilentlyContinue) { throw "Router started without VRChat." }
+            $vrchat = Start-Process "$dir\VRChat.exe" -ArgumentList "/k" -PassThru -WindowStyle Hidden
+            Wait-Until "router started with VRChat" 30 { Get-Process VRCRouter -ErrorAction SilentlyContinue }
+            Start-Sleep 10
+            if (-not (Get-Process VRCRouter -ErrorAction SilentlyContinue)) { throw "Router did not stay open." }
+            Stop-Process $vrchat
+            Wait-Until "router closed after VRChat" 45 { -not (Get-Process VRCRouter -ErrorAction SilentlyContinue) }
+          }
+          finally {
+            Get-Process VRCRouterWatcher, VRCRouter, VRChat -ErrorAction SilentlyContinue | Stop-Process -Force
+          }
 
       - name: Include the license
         run: |

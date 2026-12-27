@@ -56,7 +56,7 @@ public sealed class RouterController : IDisposable
         Problems.AddRange(problems);
     }
 
-    private static bool VRChatIsRunning()
+    public static bool VRChatIsRunning()
     {
         var found = Process.GetProcessesByName("VRChat");
         foreach (var p in found) p.Dispose();

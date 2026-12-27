@@ -8,5 +8,6 @@
     <Authors>Loki Δ∇∆ (LokiAnomaly)</Authors>
     <Copyright>Copyright © 2026 Loki Δ∇∆ (LokiAnomaly)</Copyright>
     <Product>VRCRouter</Product>
+    <RepositoryUrl>https://github.com/LokiAnomaly/VRCRouter</RepositoryUrl>
   </PropertyGroup>
 </Project>
