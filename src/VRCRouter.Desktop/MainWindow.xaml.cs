@@ -1,34 +1,32 @@
-using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Shapes;
-using System.Windows.Threading;
 using Microsoft.Win32;
 
 namespace VRCRouter.Desktop;
 
 public partial class MainWindow : Window
 {
-    private readonly ObservableCollection<string> _log = new();
-    private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(500) };
-    private readonly SteamVr _steam = new();
-    private RouterController? _router;
+    private readonly Engine _engine;
+    private readonly RouterController _router;
+    private readonly SteamVr _steam;
     private TrayIcon? _tray;
     private Route? _editing;
     private bool _fillingList;
     private Action? _confirmed;
     private WindowState _restoreState = WindowState.Normal;
-    private int _ticks;
-    private ExitWithVRChat? _exitWithVRChat;
-    private string _dataFolder = AppContext.BaseDirectory;
 
-    public MainWindow()
+    public MainWindow(Engine engine)
     {
+        _engine = engine;
+        _router = engine.Router;
+        _steam = engine.Steam;
         InitializeComponent();
-        LogList.ItemsSource = _log;
+        LogList.ItemsSource = engine.Log;
+        DataPath.Text = engine.DataFolder;
         PresetList.ItemsSource = Presets.All();
         PresetList.SelectedIndex = 0;
         VersionText.Text = $"VRCRouter {typeof(MainWindow).Assembly.GetName().Version?.ToString(3)}";
@@ -37,64 +35,34 @@ public partial class MainWindow : Window
         StateChanged += OnStateChanged;
         Closing += OnClosing;
         Closed += OnClosed;
-        if (App.FromWatcher)
-        {
-            // Go straight to the tray, without a window flashing up over VRChat.
-            WindowState = WindowState.Minimized;
-            ShowInTaskbar = false;
-        }
     }
 
-    private async void OnLoaded(object sender, RoutedEventArgs e)
+    private void OnLoaded(object sender, RoutedEventArgs e)
     {
-        // Usage: VRCRouter [--data <folder>]
-        var args = Environment.GetCommandLineArgs();
-        var i = Array.IndexOf(args, "--data");
-        if (i >= 0 && i + 1 < args.Length) _dataFolder = System.IO.Path.GetFullPath(args[i + 1]);
-        DataPath.Text = _dataFolder;
-
-        try { _router = new RouterController(_dataFolder); }
-        catch (Exception ex) when (!App.SmokeTest && ex is IOException or UnauthorizedAccessException)
-        {
-            MessageBox.Show(this, ex.Message, "VRCRouter", MessageBoxButton.OK, MessageBoxImage.Error);
-            Close();
-            return;
-        }
-
-        _router.Logged += message => Dispatcher.BeginInvoke(() => AddLog(message));
-        _tray = new TrayIcon(this, "VRCRouter", RestoreWindow, TrayMenu);
+        _tray = new TrayIcon("VRCRouter", RestoreWindow, TrayMenu);
         FillSettings();
         FillList(null);
         if (_router.Problems.Count > 0) ShowError(string.Join("\n", _router.Problems));
-        foreach (var problem in _router.Problems) AddLog(problem);
+        _engine.Ticked += OnTick;
+        _engine.CloseRequested += Close;
 
-        if (!App.SmokeTest)
-        {
-            Steam(() => { _steam.TryConnect(); _steam.FollowMovedProgram(); });
-            AskAboutSteamVr();
-        }
-        _timer.Tick += (_, _) => Tick();
-        _timer.Start();
-        if (App.FromSteamVR && _router.Config.MinimizeToTray) WindowState = WindowState.Minimized;
-        if (App.FromWatcher)
-        {
-            if (_tray.Show()) Hide(); // without a tray icon, stay in the taskbar
-            ShowInTaskbar = true;
-            _exitWithVRChat = new ExitWithVRChat(DateTimeOffset.UtcNow);
-        }
-        if (!App.SmokeTest) Startup(WindowsStartup.FollowMovedProgram);
+        if (Program.SmokeTest) { RunSmokeTest(); return; }
+        _engine.Start(); // does nothing if the router was already running in the tray
+        AskAboutSteamVr();
+        Refresh();
+        // The window may have been asked to start minimized before there was a tray icon.
+        if (WindowState == WindowState.Minimized) OnStateChanged(this, EventArgs.Empty);
+    }
 
-        if (App.SmokeTest) { RunSmokeTest(); return; }
-        var start = _router.StartAsync();
-        Refresh();
-        await start;
-        Refresh();
+    private void OnTick()
+    {
+        if (IsVisible) Refresh();
     }
 
     /// <summary>Lays out every page and the editor once, so that a broken style or binding shows up.</summary>
     private void RunSmokeTest()
     {
-        var route = _router!.Add(new Route { Name = "Smoke test" });
+        var route = _router.Add(new Route { Name = "Smoke test" });
         FillList(route);
         for (var i = 0; i < Nav.Items.Count; i++)
         {
@@ -115,35 +83,15 @@ public partial class MainWindow : Window
 
     private void OnClosed(object? sender, EventArgs e)
     {
-        _timer.Stop();
+        _engine.Ticked -= OnTick;
+        _engine.CloseRequested -= Close;
         _tray?.Dispose();
-        if (!App.SmokeTest) _router?.Shutdown();
-        _steam.Dispose();
-    }
-
-    private void Tick()
-    {
-        // Every 10 s look for SteamVR, in case it was started after the router.
-        if (++_ticks % 20 == 0 && !_steam.Connected) Steam(() => { _steam.TryConnect(); _steam.FollowMovedProgram(); });
-        var quit = false;
-        Steam(() => quit = _steam.QuitRequested());
-        if (quit) { Close(); return; }
-        if (_exitWithVRChat != null && _ticks % 4 == 0
-            && _exitWithVRChat.ShouldExit(RouterController.VRChatIsRunning(), DateTimeOffset.UtcNow)) { Close(); return; }
-        Refresh();
-    }
-
-    private void AddLog(string message)
-    {
-        _log.Insert(0, $"{DateTime.Now:HH:mm:ss}  {message}");
-        while (_log.Count > 200) _log.RemoveAt(_log.Count - 1);
     }
 
     // ---- router page ----
 
     private void Refresh()
     {
-        if (_router == null) return;
         var state = _router.State;
         var forwarder = _router.Forwarder;
         var age = forwarder?.LastReceived is { } last ? DateTimeOffset.UtcNow - last : (TimeSpan?)null;
@@ -174,7 +122,6 @@ public partial class MainWindow : Window
 
     private async void OnStart(object sender, RoutedEventArgs e)
     {
-        if (_router == null) return;
         var start = _router.StartAsync(skipWait: _router.State == RouterState.WaitingForVRChat);
         Refresh();
         await start;
@@ -183,7 +130,7 @@ public partial class MainWindow : Window
 
     private void OnStop(object sender, RoutedEventArgs e)
     {
-        _router?.Stop();
+        _router.Stop();
         Refresh();
     }
 
@@ -193,7 +140,7 @@ public partial class MainWindow : Window
     {
         _fillingList = true;
         RouteList.Items.Clear();
-        foreach (var route in _router!.Routes)
+        foreach (var route in _router.Routes)
         {
             var item = new ListBoxItem { Content = route.Enabled ? route.Name : route.Name + "  (disabled)", Tag = route };
             RouteList.Items.Add(item);
@@ -217,7 +164,7 @@ public partial class MainWindow : Window
         RoutePath.Text = route.AutostartPath;
         RouteArgs.Text = route.AutostartArgs;
         RouteClose.Text = route.AutocloseName;
-        RouteWarnings.Text = string.Join("\n", route.Warnings(_router!.Routes));
+        RouteWarnings.Text = string.Join("\n", route.Warnings(_router.Routes));
     }
 
     private Route Edited()
@@ -237,7 +184,7 @@ public partial class MainWindow : Window
     /// <summary>Saves the editor if it differs from the route. False if that was not possible.</summary>
     private bool SaveEdits()
     {
-        if (_router == null || _editing == null) return true;
+        if (_editing == null) return true;
         var edited = Edited();
         if (Same(edited, _editing)) return true;
         try
@@ -275,7 +222,6 @@ public partial class MainWindow : Window
 
     private void AddRoute(Route template)
     {
-        if (_router == null) return;
         InfoBar.Visibility = Visibility.Collapsed;
         SaveEdits();
         try { FillList(_router.Add(template)); }
@@ -294,19 +240,19 @@ public partial class MainWindow : Window
         var dialog = new OpenFileDialog { Title = "Choose the app to start", Filter = "Programs|*.exe;*.bat;*.cmd;*.lnk|All files|*.*" };
         if (dialog.ShowDialog(this) != true) return;
         // A path inside the router's folder is kept relative, so the folder can be moved.
-        var relative = System.IO.Path.GetRelativePath(_dataFolder, dialog.FileName);
+        var relative = System.IO.Path.GetRelativePath(_engine.DataFolder, dialog.FileName);
         RoutePath.Text = relative.StartsWith("..") || System.IO.Path.IsPathRooted(relative) ? dialog.FileName : relative;
     }
 
     private void OnLaunch(object sender, RoutedEventArgs e)
     {
-        if (_router == null || !SaveEdits() || _editing == null) return;
+        if (!SaveEdits() || _editing == null) return;
         if (!_router.Apps.Launch(_editing)) ShowError("No app was started. See the Activity page.");
     }
 
     private void OnCloseApp(object sender, RoutedEventArgs e)
     {
-        if (_router == null || !SaveEdits() || _editing == null) return;
+        if (!SaveEdits() || _editing == null) return;
         if (_router.Apps.CloseByName(_editing.AutocloseName) == 0)
             ShowError("Nothing was closed. Enter the file name of a running app under \"Also close on exit\".");
     }
@@ -316,7 +262,7 @@ public partial class MainWindow : Window
         if (_editing is not { } route) return;
         Ask("Delete this route?", $"\"{route.Name}\" is removed. This cannot be undone.", "Delete", () =>
         {
-            try { _router!.Delete(route); }
+            try { _router.Delete(route); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { ShowError("Could not delete: " + ex.Message); }
             FillList(null);
         });
@@ -326,7 +272,7 @@ public partial class MainWindow : Window
 
     private void FillSettings()
     {
-        var c = _router!.Config;
+        var c = _router.Config;
         ReceiveAddress.Text = c.ReceiveAddress;
         ReceivePort.Text = c.ReceivePort.ToString();
         WaitForVrc.IsChecked = c.WaitForVRChat;
@@ -335,7 +281,6 @@ public partial class MainWindow : Window
 
     private async void OnSaveSettings(object sender, RoutedEventArgs e)
     {
-        if (_router == null) return;
         var incoming = _router.Config.Clone();
         incoming.ReceiveAddress = ReceiveAddress.Text.Trim();
         incoming.ReceivePort = int.TryParse(ReceivePort.Text.Trim(), out var port) ? port : -1;
@@ -354,16 +299,6 @@ public partial class MainWindow : Window
 
     // ---- SteamVR ----
 
-    private void Steam(Action action)
-    {
-        try { action(); }
-        catch (Exception e) when (e is InvalidOperationException or IOException or UnauthorizedAccessException
-                                      or DllNotFoundException or BadImageFormatException or EntryPointNotFoundException)
-        {
-            AddLog(e.Message);
-        }
-    }
-
     private void ShowSteamState()
     {
         if (!SteamVr.Installed)
@@ -374,7 +309,7 @@ public partial class MainWindow : Window
         }
         var on = false;
         var known = false;
-        Steam(() => { on = _steam.AutostartEnabled(); known = true; });
+        _engine.TrySteam(() => { on = _steam.AutostartEnabled(); known = true; });
         SteamNote.Text = !known ? "SteamVR could not be asked. See the Activity page."
             : on ? "VRCRouter starts together with SteamVR." : "VRCRouter does not start with SteamVR.";
         SteamOn.IsEnabled = !on;
@@ -397,10 +332,10 @@ public partial class MainWindow : Window
 
     private void AskAboutSteamVr()
     {
-        if (_router is not { } router || !router.Config.FirstLaunch || router.ConfigDamaged || !SteamVr.Installed) return;
-        router.Config.FirstLaunch = false;
-        try { router.SaveConfig(); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { AddLog("Could not save: " + e.Message); }
+        if (!_router.Config.FirstLaunch || _router.ConfigDamaged || !SteamVr.Installed) return;
+        _router.Config.FirstLaunch = false;
+        try { _router.SaveConfig(); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { _engine.AddLog("Could not save: " + e.Message); }
         Ask("Start with SteamVR?", "VRCRouter can start by itself whenever SteamVR starts. You can change this under Settings.",
             "Yes", () => SetSteam(true));
     }
@@ -437,13 +372,18 @@ public partial class MainWindow : Window
     private void OnStateChanged(object? sender, EventArgs e)
     {
         if (WindowState != WindowState.Minimized) { _restoreState = WindowState; return; }
-        if (_router?.Config.MinimizeToTray == true && _tray?.Show() == true) Hide();
+        if (_router.Config.MinimizeToTray && _tray?.Show() == true)
+        {
+            Hide();
+            Engine.TrimMemorySoon(() => !IsVisible);
+        }
     }
 
     private void RestoreWindow()
     {
         Show();
         WindowState = _restoreState;
+        Refresh();
         Activate();
         _tray?.Hide();
     }
@@ -508,7 +448,7 @@ public partial class MainWindow : Window
         if (Nav.SelectedIndex == 2)
         {
             ShowStartupState();
-            if (!App.SmokeTest) ShowSteamState();
+            if (!Program.SmokeTest) ShowSteamState();
         }
     }
 
@@ -519,5 +459,5 @@ public partial class MainWindow : Window
         Process.Start(new ProcessStartInfo("https://github.com/LokiAnomaly/VRCRouter") { UseShellExecute = true });
 
     private void OnOpenData(object sender, RoutedEventArgs e) =>
-        Process.Start(new ProcessStartInfo(_dataFolder) { UseShellExecute = true });
+        Process.Start(new ProcessStartInfo(_engine.DataFolder) { UseShellExecute = true });
 }

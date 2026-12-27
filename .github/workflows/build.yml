@@ -72,7 +72,12 @@ jobs:
             $vrchat = Start-Process "$dir\VRChat.exe" -ArgumentList "/k" -PassThru -WindowStyle Hidden
             Wait-Until "router started with VRChat" 30 { Get-Process VRCRouter -ErrorAction SilentlyContinue }
             Start-Sleep 10
-            if (-not (Get-Process VRCRouter -ErrorAction SilentlyContinue)) { throw "Router did not stay open." }
+            $router = Get-Process VRCRouter -ErrorAction SilentlyContinue
+            if (-not $router) { throw "Router did not stay open." }
+            # Started by the watcher it must run without the window parts, which is what keeps it small.
+            if ($router.Modules.ModuleName -match 'wpfgfx') { throw "The router loaded the window parts in the tray." }
+            $private = (Get-CimInstance Win32_PerfFormattedData_PerfProc_Process -Filter "IDProcess=$($router.Id)").WorkingSetPrivate
+            Write-Host ("Memory in the tray (private working set): {0:N1} MB" -f ($private / 1MB))
             Stop-Process $vrchat
             Wait-Until "router closed after VRChat" 45 { -not (Get-Process VRCRouter -ErrorAction SilentlyContinue) }
           }

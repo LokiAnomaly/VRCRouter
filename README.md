@@ -29,6 +29,9 @@ a small native tray program that uses very little memory. When VRChat appears it
 which starts your apps and routing. About 15 seconds after VRChat closes, the router closes those apps and
 exits, and only the watcher remains.
 
+Started by the watcher (or by SteamVR with "Minimize to tray" on), the router does not load its window parts until
+you open the window, which keeps memory use down. Once opened, they stay loaded until the router exits.
+
 The router reads the settings "Wait for VRChat" and "Start with SteamVR" as before; neither is needed for this.
 
 ## Build
