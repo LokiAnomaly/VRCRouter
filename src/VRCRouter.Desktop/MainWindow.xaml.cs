@@ -177,7 +177,9 @@ public partial class MainWindow : Window
         {
             var item = new ListBoxItem { Content = route.Enabled ? route.Name : route.Name + "  (disabled)", Tag = route };
             RouteList.Items.Add(item);
-            if (route == select) item.IsSelected = true;
+            // Select through the list, so that SelectionChanged fires now, while _fillingList is set,
+            // and not later when the item is laid out.
+            if (route == select) RouteList.SelectedItem = item;
         }
         _fillingList = false;
         NoRoutes.IsVisible = RouteList.Items.Count == 0;
@@ -241,6 +243,7 @@ public partial class MainWindow : Window
     private void OnRouteSelected(object sender, SelectionChangedEventArgs e)
     {
         if (_fillingList || RouteList.SelectedItem is not ListBoxItem { Tag: Route route }) return;
+        if (route == _editing) return; // rebuilding the list for the shown route would repeat forever
         SaveEdits(); // switching routes keeps what was typed
         Dispatcher.UIThread.Post(() => FillList(route));
     }
