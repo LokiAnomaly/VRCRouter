@@ -20,9 +20,9 @@
   <ItemGroup>
     <ProjectReference Include="..\VRCRouter.Core\VRCRouter.Core.csproj" />
     <ProjectReference Include="..\VRCRouter.OpenVR\VRCRouter.OpenVR.csproj" />
-    <PackageReference Include="Avalonia" Version="12.2.1" />
-    <PackageReference Include="Avalonia.Desktop" Version="12.2.1" />
-    <PackageReference Include="Avalonia.Themes.Fluent2" Version="12.2.1" />
+    <PackageReference Include="Avalonia" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Themes.Fluent2" Version="12.2.2" />
     <AvaloniaResource Include="app.ico" />
     <None Include="..\..\third_party\openvr\openvr_api.dll" Link="openvr_api.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
