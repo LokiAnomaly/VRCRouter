@@ -29,16 +29,16 @@ a small native tray program that uses very little memory. When VRChat appears it
 which starts your apps and routing. About 15 seconds after VRChat closes, the router closes those apps and
 exits, and only the watcher remains.
 
-Started by the watcher (or by SteamVR with "Minimize to tray" on), the router does not load its window parts until
-you open the window, which keeps memory use down. Once opened, they stay loaded until the router exits.
+Started by the watcher (or by SteamVR with "Minimize to tray" on), the router starts hidden in the notification
+area. Open it from the tray icon to show the window.
 
 The router reads the settings "Wait for VRChat" and "Start with SteamVR" as before; neither is needed for this.
 
 ## Build
 
-Needs Windows and the .NET 10 or 11 SDK. The watcher also needs the Visual Studio "Desktop development with C++"
+Needs Windows and the .NET 10 or 11 SDK. The small build needs the .NET Runtime. The watcher also needs the Visual Studio "Desktop development with C++"
 tools or MinGW-w64; without them everything else is still built, and Start with Windows is unavailable. Run `build.cmd` for a standalone `publish\VRCRouter.exe`,
-or `build.cmd small` for one that needs the .NET Desktop Runtime. GitHub Actions builds every push to `main`;
+or `build.cmd small` for a framework-dependent build. GitHub Actions builds every push to `main`;
 pushing a tag such as `v1.0.0` creates a release.
 
 Tests: `dotnet run --project tests/VRCRouter.Tests`

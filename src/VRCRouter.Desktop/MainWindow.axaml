@@ -1,0 +1,236 @@
+<Window x:Class="VRCRouter.Desktop.MainWindow"
+        xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="VRCRouter" Icon="/app.ico" Width="900" Height="760" MinWidth="640" MinHeight="480"
+        TransparencyLevelHint="Mica" TransparencyBackgroundFallback="{DynamicResource WindowFallback}"
+        WindowStartupLocation="CenterScreen" FontSize="14">
+  <Grid>
+   <Grid x:Name="Shell">
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="180"/>
+      <ColumnDefinition/>
+    </Grid.ColumnDefinitions>
+
+    <ListBox x:Name="Nav" Margin="4,8" BorderThickness="0" Background="Transparent"
+             SelectionChanged="OnNavigate" AutomationProperties.Name="Pages">
+        <ListBoxItem Classes="nav" AutomationProperties.Name="Router">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Classes="glyph" Text="&#xE968;" Margin="0,0,12,0"/><TextBlock Text="Router"/>
+          </StackPanel>
+        </ListBoxItem>
+        <ListBoxItem Classes="nav" AutomationProperties.Name="Routes">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Classes="glyph" Text="&#xE8AB;" Margin="0,0,12,0"/><TextBlock Text="Routes"/>
+          </StackPanel>
+        </ListBoxItem>
+        <ListBoxItem Classes="nav" AutomationProperties.Name="Settings">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Classes="glyph" Text="&#xE713;" Margin="0,0,12,0"/><TextBlock Text="Settings"/>
+          </StackPanel>
+        </ListBoxItem>
+        <ListBoxItem Classes="nav" AutomationProperties.Name="Activity">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Classes="glyph" Text="&#xE81C;" Margin="0,0,12,0"/><TextBlock Text="Activity"/>
+          </StackPanel>
+        </ListBoxItem>
+        <ListBoxItem Classes="nav" AutomationProperties.Name="About">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Classes="glyph" Text="&#xE946;" Margin="0,0,12,0"/><TextBlock Text="About"/>
+          </StackPanel>
+        </ListBoxItem>
+    </ListBox>
+
+    <DockPanel Grid.Column="1" Margin="24,16,24,16">
+      <Border x:Name="InfoBar" Classes="info" DockPanel.Dock="Bottom" CornerRadius="4" Padding="16,12" Margin="0,8,0,0"
+              BorderThickness="1" BorderBrush="{DynamicResource CardStroke}" IsVisible="False">
+        <DockPanel>
+          <Button DockPanel.Dock="Right" VerticalAlignment="Center" Click="OnDismiss"
+                  AutomationProperties.Name="Dismiss" ToolTip.Tip="Dismiss">
+            <TextBlock Classes="glyph" FontSize="12" Text="&#xE711;"/>
+          </Button>
+          <TextBlock x:Name="InfoText" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0"/>
+        </DockPanel>
+      </Border>
+
+      <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto" Focusable="False">
+        <Grid MaxWidth="720" Margin="0,0,12,0">
+
+          <StackPanel x:Name="RouterPage">
+            <TextBlock Classes="page-title" Text="Router"/>
+            <Border Classes="card">
+              <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                  <Button x:Name="StartButton" MinWidth="100" Classes="accent" Click="OnStart"/>
+                  <Button x:Name="StopButton" MinWidth="80" Margin="8,0,0,0" Click="OnStop" Content="Stop"/>
+                </StackPanel>
+                <Ellipse x:Name="StatusDot" Classes="status neutral" Width="10" Height="10" Margin="0,0,12,0" VerticalAlignment="Center"/>
+                <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                  <TextBlock x:Name="StatusTitle" Classes="heading"/>
+                  <TextBlock x:Name="StatusNote" Classes="note"/>
+                </StackPanel>
+              </DockPanel>
+            </Border>
+            <Border Classes="card">
+              <StackPanel>
+                <TextBlock Classes="note" Text="Packets from VRChat"/>
+                <TextBlock x:Name="Received" Classes="count" Text="0"/>
+              </StackPanel>
+            </Border>
+            <Border Classes="card">
+              <StackPanel>
+                <TextBlock Classes="heading" Text="Forwarding to"/>
+                <TextBlock x:Name="Targets" Margin="0,8,0,0" TextWrapping="Wrap"/>
+              </StackPanel>
+            </Border>
+            <TextBlock x:Name="SteamStatus" Classes="note"/>
+          </StackPanel>
+
+          <StackPanel x:Name="RoutesPage" IsVisible="False">
+            <TextBlock Classes="page-title" Text="Routes"/>
+            <WrapPanel Margin="0,0,0,8">
+              <Button Margin="0,0,16,0" Classes="accent" Click="OnNewRoute" Content="New route"/>
+              <ComboBox x:Name="PresetList" MinWidth="220" Margin="0,0,8,0" AutomationProperties.Name="Preset">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate>
+                    <TextBlock Text="{Binding Name}"/>
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+              <Button Click="OnAddPreset" Content="Add preset"/>
+            </WrapPanel>
+            <ListBox x:Name="RouteList" MaxHeight="170" Margin="0,0,0,8" SelectionChanged="OnRouteSelected" AutomationProperties.Name="Routes"/>
+            <TextBlock x:Name="NoRoutes" Classes="note" Text="No routes yet. Add one above."/>
+            <Border x:Name="Editor" Classes="card" IsVisible="False">
+              <StackPanel>
+                <TextBlock Text="Name"/>
+                <TextBox x:Name="RouteName" Margin="0,4,0,0" AutomationProperties.Name="Name"/>
+                <CheckBox x:Name="RouteEnabled" Margin="0,12,0,0" Content="Enabled"/>
+                <CheckBox x:Name="RouteForward" Margin="0,4,0,0" Content="Forward OSC to this address"/>
+                  <TextBlock Margin="0,12,0,0" Text="Address"/>
+                  <TextBox x:Name="RouteAddress" Margin="0,4,0,0" AutomationProperties.Name="Address"/>
+                  <TextBlock Margin="0,12,0,0" Text="Port"/>
+                  <TextBox x:Name="RoutePort" Margin="0,4,0,0" AutomationProperties.Name="Port"/>
+                  <TextBlock Margin="0,12,0,0" Text="App to start (optional)"/>
+                  <DockPanel Margin="0,4,0,0">
+                    <Button DockPanel.Dock="Right" Margin="8,0,0,0" Click="OnBrowse" Content="Browse…"/>
+                    <TextBox x:Name="RoutePath" AutomationProperties.Name="App to start"/>
+                  </DockPanel>
+                  <TextBlock Margin="0,12,0,0" Text="Launch arguments"/>
+                  <TextBlock Classes="note" Text="{}{output-address} and {output-port} are replaced with the values above."/>
+                  <TextBox x:Name="RouteArgs" Margin="0,4,0,0" AutomationProperties.Name="Launch arguments"/>
+                  <TextBlock Margin="0,12,0,0" Text="Also close on exit (file name)"/>
+                  <TextBlock Classes="note" Text="For example VRCFaceTracking.exe"/>
+                  <TextBox x:Name="RouteClose" Margin="0,4,0,0" AutomationProperties.Name="Also close on exit (file name)"/>
+                <TextBlock x:Name="RouteWarnings" Margin="0,12,0,0" TextWrapping="Wrap" Foreground="{DynamicResource WarningDot}"/>
+                <WrapPanel Margin="0,12,0,0">
+                  <Button MinWidth="90" Margin="0,0,8,8" Classes="accent" Click="OnSaveRoute" Content="Save"/>
+                  <Button Margin="0,0,8,8" Click="OnLaunch" Content="Start app now"/>
+                  <Button Margin="0,0,8,8" Click="OnCloseApp" Content="Close app now"/>
+                  <Button Margin="0,0,0,8" Click="OnAskDelete" Content="Delete route"/>
+                </WrapPanel>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+
+          <StackPanel x:Name="SettingsPage" IsVisible="False">
+            <TextBlock Classes="page-title" Text="Settings"/>
+            <Border Classes="card">
+              <StackPanel>
+                <TextBlock Classes="heading" Text="Receive from VRChat"/>
+                <TextBlock Classes="note" Text="VRChat sends to 127.0.0.1, port 9001, unless you changed it."/>
+                  <TextBlock Margin="0,12,0,0" Text="Receive address"/>
+                  <TextBox x:Name="ReceiveAddress" Margin="0,4,0,0" AutomationProperties.Name="Receive address"/>
+                  <TextBlock Margin="0,12,0,0" Text="Receive port"/>
+                  <TextBox x:Name="ReceivePort" Margin="0,4,0,0" AutomationProperties.Name="Receive port"/>
+              </StackPanel>
+            </Border>
+            <Border Classes="card">
+              <StackPanel>
+                <CheckBox x:Name="WaitForVrc" Content="Wait for VRChat before starting apps and routing"/>
+                <CheckBox x:Name="ToTray" Margin="0,4,0,0" Content="Minimize to the notification area (tray)"/>
+              </StackPanel>
+            </Border>
+            <Button HorizontalAlignment="Left" MinWidth="120" Margin="0,0,0,16" Classes="accent" Click="OnSaveSettings" Content="Save"/>
+            <Border Classes="card">
+              <StackPanel>
+                <CheckBox x:Name="WithWindows" Content="Start with Windows and wait for VRChat" Click="OnWithWindows"/>
+                <TextBlock x:Name="WithWindowsNote" Classes="note" Margin="0,4,0,0"/>
+              </StackPanel>
+            </Border>
+            <Border Classes="card">
+              <StackPanel>
+                <TextBlock Classes="heading" Text="SteamVR"/>
+                <TextBlock x:Name="SteamNote" Classes="note" Margin="0,0,0,8"/>
+                <WrapPanel>
+                  <Button x:Name="SteamOn" Margin="0,0,8,0" Click="OnSteamOn" Content="Start with SteamVR"/>
+                  <Button x:Name="SteamOff" Click="OnSteamOff" Content="Do not start with SteamVR"/>
+                </WrapPanel>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+
+          <StackPanel x:Name="ActivityPage" IsVisible="False">
+            <TextBlock Classes="page-title" Text="Activity"/>
+            <ListBox x:Name="LogList" Height="480" FontFamily="Cascadia Mono, Consolas" FontSize="12" AutomationProperties.Name="Activity, newest first"/>
+          </StackPanel>
+
+          <StackPanel x:Name="AboutPage" IsVisible="False">
+            <TextBlock Classes="page-title" Text="About"/>
+            <Border Classes="card">
+              <StackPanel>
+                <TextBlock x:Name="VersionText" Classes="heading"/>
+                <TextBlock Classes="note" Text="OSC router for VRChat. Closing it also closes the apps of its routes."/>
+              </StackPanel>
+            </Border>
+            <Border Classes="card">
+              <StackPanel>
+                <TextBlock Classes="heading" Text="Made by Loki &#x394;&#x2207;&#x2206; (LokiAnomaly)"/>
+                <TextBlock Classes="note" Text="Copyright © 2026 LokiAnomaly. Open source under GPL-3.0-or-later, without any warranty."/>
+              </StackPanel>
+            </Border>
+            <Border Classes="card">
+              <StackPanel>
+                <TextBlock Classes="heading" Text="Based on VRCRouter by ValueFactory"/>
+                <TextBlock Classes="note" Margin="0,0,0,8" Text="MIT license. Uses Valve's OpenVR (BSD 3-Clause)."/>
+                <Button HorizontalAlignment="Left" Click="OnOpenOriginal" Content="github.com/valuef/VRCRouter"/>
+              </StackPanel>
+            </Border>
+            <Border Classes="card">
+              <StackPanel>
+                <TextBlock Classes="heading" Text="Project"/>
+                <TextBlock Classes="note" Margin="0,0,0,8" Text="Source code, releases and issue tracker"/>
+                <Button HorizontalAlignment="Left" Classes="accent" Click="OnOpenProject"
+                        Content="github.com/LokiAnomaly/VRCRouter"/>
+              </StackPanel>
+            </Border>
+            <Border Classes="card">
+              <StackPanel>
+                <TextBlock Classes="heading" Text="Settings and routes"/>
+                <TextBlock x:Name="DataPath" Classes="note" Margin="0,0,0,8"/>
+                <Button HorizontalAlignment="Left" Click="OnOpenData" Content="Open folder"/>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </Grid>
+      </ScrollViewer>
+    </DockPanel>
+   </Grid>
+
+    <Grid x:Name="Dialog" IsVisible="False" Background="{DynamicResource DialogScrim}">
+      <Border MaxWidth="440" Margin="24" VerticalAlignment="Center" CornerRadius="8" Padding="24"
+              Background="{DynamicResource DialogFill}"
+              BorderBrush="{DynamicResource DialogStroke}" BorderThickness="1">
+        <StackPanel>
+          <TextBlock x:Name="DialogTitle" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap"/>
+          <TextBlock x:Name="DialogText" TextWrapping="Wrap" Margin="0,12,0,0"/>
+          <UniformGrid Columns="2" Margin="0,24,0,0">
+            <Button x:Name="DialogConfirm" Margin="0,0,4,0" HorizontalAlignment="Stretch" Click="OnDialogConfirm"
+                    Classes="accent"/>
+            <Button x:Name="DialogCancel" Margin="4,0,0,0" HorizontalAlignment="Stretch" Click="OnDialogCancel"
+                    Content="Cancel"/>
+          </UniformGrid>
+        </StackPanel>
+      </Border>
+    </Grid>
+  </Grid>
+</Window>
