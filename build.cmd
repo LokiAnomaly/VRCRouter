@@ -3,7 +3,7 @@ setlocal
 cd /d "%~dp0"
 rem Needs the .NET 10 or 11 SDK.
 rem   build.cmd          one standalone VRCRouter.exe (users need nothing installed)
-rem   build.cmd small    small build that needs the .NET Desktop Runtime
+rem   build.cmd small    small build that needs the .NET Runtime
 if /i "%~1"=="small" (
   set "OPTIONS=--self-contained false"
 ) else (

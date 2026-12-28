@@ -1,7 +1,7 @@
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Runtime.InteropServices;
-using System.Windows.Threading;
+using Avalonia.Threading;
 
 namespace VRCRouter.Desktop;
 
@@ -11,7 +11,7 @@ namespace VRCRouter.Desktop;
 /// </summary>
 public sealed class Engine : IDisposable
 {
-    private readonly Dispatcher _dispatcher = Dispatcher.CurrentDispatcher;
+    private readonly Dispatcher _dispatcher = Dispatcher.UIThread;
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(500) };
     private readonly bool _exitWithVRChat;
     private ExitWithVRChat? _exit;
@@ -32,7 +32,7 @@ public sealed class Engine : IDisposable
         DataFolder = folder;
         _exitWithVRChat = exitWithVRChat;
         Router = new RouterController(folder);
-        Router.Logged += message => _dispatcher.BeginInvoke(() => AddLog(message));
+        Router.Logged += message => _dispatcher.Post(() => AddLog(message));
         foreach (var problem in Router.Problems) AddLog(problem);
         _timer.Tick += (_, _) => Tick();
     }

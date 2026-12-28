@@ -1,12 +1,10 @@
 using System.Runtime.InteropServices;
-using System.Runtime.ExceptionServices;
-using System.Windows.Threading;
 
 namespace VRCRouter.Desktop;
 
 /// <summary>
 /// A notification area icon with a small menu, using the Windows API directly. It has a hidden window
-/// of its own, so that it works without any of the .NET window parts.
+/// of its own, so that it works while the main window is hidden.
 /// </summary>
 public sealed class TrayIcon : IDisposable
 {
@@ -18,6 +16,7 @@ public sealed class TrayIcon : IDisposable
 
     private readonly Action _open;
     private readonly Func<IReadOnlyList<Item>> _menu;
+    private readonly Action<Exception> _fault;
     private readonly WndProc _proc; // kept here so that it is not collected while Windows uses it
     private readonly string _className = "LokiAnomaly.VRCRouter.Tray." + Guid.NewGuid().ToString("N");
     private readonly IntPtr _window;
@@ -25,10 +24,11 @@ public sealed class TrayIcon : IDisposable
     private NotifyIconData _data;
     private bool _visible;
 
-    public TrayIcon(string tooltip, Action open, Func<IReadOnlyList<Item>> menu)
+    public TrayIcon(string tooltip, Action open, Func<IReadOnlyList<Item>> menu, Action<Exception> fault)
     {
         _open = open;
         _menu = menu;
+        _fault = fault;
         _proc = Handle;
         var instance = GetModuleHandle(null);
         var type = new WindowClass { Proc = _proc, Instance = instance, ClassName = _className };
@@ -83,9 +83,7 @@ public sealed class TrayIcon : IDisposable
         }
         catch (Exception e)
         {
-            // Must not travel back into Windows; raise it again where it can be handled.
-            var caught = ExceptionDispatchInfo.Capture(e);
-            Dispatcher.CurrentDispatcher.BeginInvoke(() => caught.Throw());
+            _fault(e);
         }
         return DefWindowProc(window, message, wParam, lParam);
     }

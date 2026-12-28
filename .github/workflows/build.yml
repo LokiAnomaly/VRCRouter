@@ -31,7 +31,7 @@ jobs:
       - name: Publish (standalone exe)
         run: dotnet publish src/VRCRouter.Desktop -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o out/standalone
 
-      - name: Publish (needs .NET Desktop Runtime)
+      - name: Publish (needs .NET Runtime)
         run: dotnet publish src/VRCRouter.Desktop -c Release -r win-x64 --self-contained false -p:DebugType=none -o out/small
 
       - name: Build the watcher
@@ -74,8 +74,6 @@ jobs:
             Start-Sleep 10
             $router = Get-Process VRCRouter -ErrorAction SilentlyContinue
             if (-not $router) { throw "Router did not stay open." }
-            # Started by the watcher it must run without the window parts, which is what keeps it small.
-            if ($router.Modules.ModuleName -match 'wpfgfx') { throw "The router loaded the window parts in the tray." }
             $private = (Get-CimInstance Win32_PerfFormattedData_PerfProc_Process -Filter "IDProcess=$($router.Id)").WorkingSetPrivate
             Write-Host ("Memory in the tray (private working set): {0:N1} MB" -f ($private / 1MB))
             Stop-Process $vrchat

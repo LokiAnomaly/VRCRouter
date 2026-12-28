@@ -2,7 +2,6 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>$(TargetFramework)-windows</TargetFramework>
-    <UseWPF>true</UseWPF>
     <RollForward>LatestMajor</RollForward>
     <PlatformTarget>x64</PlatformTarget>
     <StartupObject>VRCRouter.Desktop.Program</StartupObject>
@@ -12,13 +11,15 @@
     <RootNamespace>VRCRouter.Desktop</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>app.ico</ApplicationIcon>
-    <!-- WPF still marks the Fluent ThemeMode API as experimental. -->
-    <NoWarn>$(NoWarn);WPF0001</NoWarn>
+    <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\VRCRouter.Core\VRCRouter.Core.csproj" />
     <ProjectReference Include="..\VRCRouter.OpenVR\VRCRouter.OpenVR.csproj" />
-    <Resource Include="app.ico" />
+    <PackageReference Include="Avalonia" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Themes.Fluent2" Version="12.2.1" />
+    <AvaloniaResource Include="app.ico" />
     <None Include="..\..\third_party\openvr\openvr_api.dll" Link="openvr_api.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
