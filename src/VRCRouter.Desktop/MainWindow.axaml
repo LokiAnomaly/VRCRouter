@@ -63,7 +63,7 @@
                   <Button x:Name="StartButton" MinWidth="100" Classes="accent" Click="OnStart"/>
                   <Button x:Name="StopButton" MinWidth="80" Margin="8,0,0,0" Click="OnStop" Content="Stop"/>
                 </StackPanel>
-                <Ellipse x:Name="StatusDot" Width="10" Height="10" Margin="0,0,12,0" VerticalAlignment="Center"/>
+                <Ellipse x:Name="StatusDot" Classes="status neutral" Width="10" Height="10" Margin="0,0,12,0" VerticalAlignment="Center"/>
                 <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
                   <TextBlock x:Name="StatusTitle" Classes="heading"/>
                   <TextBlock x:Name="StatusNote" Classes="note"/>
