@@ -98,7 +98,9 @@
               </ComboBox>
               <Button Click="OnAddPreset" Content="Add preset"/>
             </WrapPanel>
-            <ListBox x:Name="RouteList" MaxHeight="170" Margin="0,0,0,8" SelectionChanged="OnRouteSelected" AutomationProperties.Name="Routes"/>
+            <Border x:Name="RouteListCard" Classes="card" Padding="4">
+              <ListBox Background="Transparent" BorderThickness="0" x:Name="RouteList" MaxHeight="170" ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="OnRouteSelected" AutomationProperties.Name="Routes"/>
+            </Border>
             <TextBlock x:Name="NoRoutes" Classes="note" Text="No routes yet. Add one above."/>
             <Border x:Name="Editor" Classes="card" IsVisible="False">
               <StackPanel>
@@ -171,7 +173,9 @@
 
           <StackPanel x:Name="ActivityPage" IsVisible="False">
             <TextBlock Classes="page-title" Text="Activity"/>
-            <ListBox x:Name="LogList" Height="480" FontFamily="Cascadia Mono, Consolas" FontSize="12" AutomationProperties.Name="Activity, newest first"/>
+            <Border Classes="card" Padding="4">
+              <ListBox Background="Transparent" BorderThickness="0" x:Name="LogList" Height="480" FontFamily="Cascadia Mono, Consolas" FontSize="12" AutomationProperties.Name="Activity, newest first"/>
+            </Border>
           </StackPanel>
 
           <StackPanel x:Name="AboutPage" IsVisible="False">

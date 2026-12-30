@@ -102,6 +102,10 @@
     <Style Selector="Border.info.error">
       <Setter Property="Background" Value="{DynamicResource InfoError}"/>
     </Style>
+    <Style Selector="Button">
+      <Setter Property="HorizontalContentAlignment" Value="Center"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+    </Style>
     <Style Selector="Button.accent">
       <Setter Property="Background" Value="{DynamicResource AccentFill}"/>
     </Style>

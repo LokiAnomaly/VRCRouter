@@ -183,6 +183,7 @@ public partial class MainWindow : Window
         }
         _fillingList = false;
         NoRoutes.IsVisible = RouteList.Items.Count == 0;
+        RouteListCard.IsVisible = !NoRoutes.IsVisible;
         ShowRoute(select);
     }
 
