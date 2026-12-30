@@ -90,6 +90,7 @@ public partial class MainWindow : Window
     {
         var route = _router.Add(new Route { Name = "Smoke test" });
         FillList(route);
+        Licenses.IsExpanded = true;
         for (var i = 0; i < Nav.Items.Count; i++)
         {
             Nav.SelectedIndex = i;
@@ -495,11 +496,20 @@ public partial class MainWindow : Window
             pages[i].IsVisible = i == Nav.SelectedIndex;
         if (Scroller != null) Scroller.Offset = new Vector(0, 0);
         if (Nav.SelectedIndex == 1 && _router != null) FillList(_editing);
+        if (Nav.SelectedIndex == 4 && LicenseText.ItemsSource == null)
+            LicenseText.ItemsSource = $"Notices\n\n{ReadText("NOTICE.txt")}\n\n{ReadText("LICENSE")}\n\n{ReadText("THIRD-PARTY-LICENSES.txt")}"
+                .ReplaceLineEndings("\n").Split("\n\n", StringSplitOptions.RemoveEmptyEntries);
         if (Nav.SelectedIndex == 2)
         {
             ShowStartupState();
             if (!Program.SmokeTest) ShowSteamState();
         }
+    }
+
+    private static string ReadText(string name)
+    {
+        using var reader = new StreamReader(typeof(MainWindow).Assembly.GetManifestResourceStream(name)!);
+        return reader.ReadToEnd();
     }
 
     private void OnOpenOriginal(object sender, RoutedEventArgs e) =>

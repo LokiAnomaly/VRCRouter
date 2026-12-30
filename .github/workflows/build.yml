@@ -83,11 +83,6 @@ jobs:
             Get-Process VRCRouterWatcher, VRCRouter, VRChat -ErrorAction SilentlyContinue | Stop-Process -Force
           }
 
-      - name: Include the license
-        run: |
-          Copy-Item LICENSE, NOTICE.txt out/standalone
-          Copy-Item LICENSE, NOTICE.txt out/small
-
       - uses: actions/upload-artifact@v7
         with:
           name: VRCRouter

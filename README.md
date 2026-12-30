@@ -46,4 +46,4 @@ Tests: `dotnet run --project tests/VRCRouter.Tests`
 ## License
 
 Copyright (C) 2026 Loki Δ∇∆ (LokiAnomaly). GPL-3.0-or-later, without any warranty; see [LICENSE](LICENSE).
-Parts from other projects keep their own licenses, listed in [NOTICE.txt](NOTICE.txt). Not affiliated with VRChat.
+Parts from other projects keep their own licenses, listed in [NOTICE.txt](NOTICE.txt) and [THIRD-PARTY-LICENSES.txt](THIRD-PARTY-LICENSES.txt). Not affiliated with VRChat.

@@ -214,6 +214,23 @@
                 <Button HorizontalAlignment="Left" Click="OnOpenData" Content="Open folder"/>
               </StackPanel>
             </Border>
+            <Expander x:Name="Licenses" Header="Read the licenses" HorizontalAlignment="Stretch">
+              <!-- One item per paragraph, virtualized: the text is thousands of lines long. -->
+              <ScrollViewer MaxHeight="400">
+                <ItemsControl x:Name="LicenseText" Margin="0,0,16,0">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <VirtualizingStackPanel/>
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <TextBlock Text="{Binding}" FontSize="12" Margin="0,0,0,12"/>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+            </Expander>
           </StackPanel>
         </Grid>
       </ScrollViewer>

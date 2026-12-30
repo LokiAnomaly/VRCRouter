@@ -24,6 +24,16 @@
     <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
     <PackageReference Include="Avalonia.Themes.Fluent2" Version="12.2.2" />
     <AvaloniaResource Include="app.ico" />
+    <!-- Shown on the About page. -->
+    <EmbeddedResource Include="..\..\LICENSE" LogicalName="LICENSE" />
+    <EmbeddedResource Include="..\..\NOTICE.txt" LogicalName="NOTICE.txt" />
+    <EmbeddedResource Include="..\..\THIRD-PARTY-LICENSES.txt" LogicalName="THIRD-PARTY-LICENSES.txt" />
     <None Include="..\..\third_party\openvr\openvr_api.dll" Link="openvr_api.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
+  <!-- SkiaSharp and HarfBuzzSharp ship large native debug symbols. DebugType=none does not remove them. -->
+  <Target Name="RemovePublishedSymbols" AfterTargets="ComputeResolvedFileToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb'" />
+    </ItemGroup>
+  </Target>
 </Project>
